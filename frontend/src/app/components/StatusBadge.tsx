@@ -1,0 +1,38 @@
+import { BugStatus } from '../services/api';
+import { motion } from 'motion/react';
+
+interface StatusBadgeProps {
+  status: BugStatus;
+  large?: boolean;
+}
+
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, large = false }) => {
+  const getStatusColor = (status: BugStatus) => {
+    switch (status) {
+      case 'Open':
+        return 'bg-[#DC3545] text-white';
+      case 'Assigned':
+        return 'bg-[#FFC107] text-[#212529]';
+      case 'In Progress':
+        return 'bg-[#FD7E14] text-white';
+      case 'Fixed':
+        return 'bg-[#0DCAF0] text-[#212529]';
+      case 'Closed':
+        return 'bg-[#28A745] text-white';
+      default:
+        return 'bg-gray-500 text-white';
+    }
+  };
+
+  return (
+    <motion.span 
+      whileHover={{ scale: 1.05, y: -2 }}
+      whileTap={{ scale: 0.95 }}
+      className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 ${getStatusColor(status)} ${
+        large ? 'text-base font-semibold shadow-md' : 'text-xs font-medium shadow-sm'
+      } cursor-default transition-shadow hover:shadow-lg`}
+    >
+      {status}
+    </motion.span>
+  );
+};
