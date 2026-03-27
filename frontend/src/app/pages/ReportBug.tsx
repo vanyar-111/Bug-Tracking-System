@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { Navigation } from '../components/Navigation';
-import { ChevronRight, Upload, Lightbulb, Loader2, CheckCircle2 } from 'lucide-react';
+import { ChevronRight, Upload, Lightbulb, Loader2, CheckCircle2, File as FileIcon, X } from 'lucide-react';
 import { Severity, Priority, Module, bugsAPI } from '../services/api';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -16,6 +16,8 @@ export const ReportBug: React.FC = () => {
   const [stepsToReproduce, setStepsToReproduce] = useState('');
   const [loading, setLoading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -60,7 +62,24 @@ export const ReportBug: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    toast.success('File uploaded successfully!');
+    
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const droppedFiles = Array.from(e.dataTransfer.files);
+      setAttachments(prev => [...prev, ...droppedFiles]);
+      toast.success('File(s) attached successfully!');
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const selectedFiles = Array.from(e.target.files);
+      setAttachments(prev => [...prev, ...selectedFiles]);
+      toast.success('File(s) attached successfully!');
+    }
+  };
+
+  const removeAttachment = (indexToRemove: number) => {
+    setAttachments(prev => prev.filter((_, index) => index !== indexToRemove));
   };
 
   return (
@@ -232,12 +251,20 @@ export const ReportBug: React.FC = () => {
                   onDragLeave={handleDrag}
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
                   className={`border-2 border-dashed rounded-lg p-8 text-center transition-all cursor-pointer ${
                     dragActive 
                       ? 'border-[#0D6EFD] bg-[#E7F3FF]' 
                       : 'border-[#DEE2E6] hover:border-[#0D6EFD] hover:bg-[#F8F9FA]'
                   }`}
                 >
+                  <input 
+                    ref={fileInputRef}
+                    type="file" 
+                    multiple 
+                    onChange={handleFileSelect} 
+                    className="hidden" 
+                  />
                   <motion.div
                     animate={dragActive ? { scale: 1.1 } : { scale: 1 }}
                     transition={{ duration: 0.2 }}
@@ -253,6 +280,33 @@ export const ReportBug: React.FC = () => {
                     Upload screenshots, logs, or relevant files (Max 10MB)
                   </p>
                 </div>
+
+                {/* Display Selected Files */}
+                {attachments.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {attachments.map((file, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 bg-white border border-[#DEE2E6] rounded-md shadow-sm group">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <FileIcon className="w-5 h-5 text-[#0D6EFD] flex-shrink-0" />
+                          <span className="text-sm text-[#212529] truncate">{file.name}</span>
+                          <span className="text-xs text-[#6C757D] flex-shrink-0">
+                            {(file.size / 1024 / 1024).toFixed(2)} MB
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeAttachment(idx);
+                          }}
+                          className="p-1.5 rounded-md text-[#6C757D] hover:text-[#DC3545] hover:bg-[#DC3545]/10 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 outline-none"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </motion.div>
 
               {/* Info Box */}
